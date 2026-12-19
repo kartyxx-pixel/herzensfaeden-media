@@ -1,0 +1,27 @@
+name: Weihnachtsengel Instagram
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '50 16 20 12 *'
+    - cron: '25 17 20 12 *'
+permissions:
+  contents: write
+concurrency:
+  group: herzensfaeden-instagram
+  cancel-in-progress: false
+jobs:
+  post:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: node token-manager.js load
+        env:
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      - run: |
+          IG_ACCESS_TOKEN="$(cat "$RUNNER_TEMP/instagram-token")" python3 weihnachtsengel.py
+        env:
+          GH_TOKEN: ${{ github.token }}
