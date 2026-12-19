@@ -1,0 +1,38 @@
+name: Check Instagram (read only)
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check media and account with GET only
+        env:
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import hashlib,json,os,urllib.request as http,urllib.error
+          root = "https://raw.githubusercontent.com/kartyxx-pixel/herzensfaeden-media/"+os.environ["GITHUB_SHA"]+"/"
+          def get(url, headers={}):
+              with http.urlopen(http.Request(url,headers=headers,method="GET"),timeout=30) as r:
+                  return r.read()
+          posts = json.loads(get(root+"posts.json"))
+          assert len(posts)==28
+          for p in posts:
+              assert hashlib.sha256(get(root+p["file"])).hexdigest()==p["sha256"]
+          print("::notice::28 files verified")
+          headers = {"Authorization":"Bearer "+os.environ["IG_ACCESS_TOKEN"]}
+          uid = "17841438750247333"
+          for label,url in [("instagram","https://graph.instagram.com/v25.0/me?fields=user_id,username"),("facebook","https://graph.facebook.com/v25.0/"+uid+"?fields=id,username")]:
+              try:
+                  account=json.loads(get(url,headers))
+              except urllib.error.HTTPError as e:
+                  print(f"::warning::{label} GET failed HTTP {e.code}")
+                  continue
+              assert account["username"].lower()=="kartyx.de" and str(account.get("user_id",account.get("id")))==uid
+              print(f"::notice::{label} verified @kartyx.de")
+              break
+          else:
+              raise RuntimeError("Account not verified")
+          PY
