@@ -10,7 +10,7 @@ import urllib.error
 
 env = os.environ
 repo = "kartyxx-pixel/herzensfaeden-media"
-graph = "https://graph.instagram.com/v25.0/"
+graph = "https://graph.facebook.com/v25.0/"
 github = f"https://api.github.com/repos/{repo}/git/"
 posts = json.loads(pathlib.Path("posts.json").read_text(encoding="utf-8"))
 zone = dt.timezone(dt.timedelta(hours=1))
@@ -109,11 +109,11 @@ def main():
             raise RuntimeError("Missing IG_ACCESS_TOKEN")
         print("::warning::Media verified only. Missing IG_ACCESS_TOKEN")
         return
-    me = ig("me?fields=user_id,username")
+    me = ig("17841438750247333?fields=id,username")
     if me["username"].lower() != "kartyx.de":
         raise RuntimeError("Wrong Instagram account")
-    uid = str(me["user_id"])
-    if not uid.isdecimal():
+    uid = str(me["id"])
+    if uid != "17841438750247333":
         raise RuntimeError("Invalid user ID")
     print("Verified @kartyx.de")
     if not live:

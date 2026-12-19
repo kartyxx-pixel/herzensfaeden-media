@@ -15,8 +15,8 @@ def marker(name, create=False):
     return name in tags
 
 def ig(path, data=None):
-    if path.startswith("me?"):
-        return {"username": "kartyx.de", "user_id": "123"}
+    if path == "17841438750247333?fields=id,username":
+        return {"username": "kartyx.de", "id": "17841438750247333"}
     if path.endswith("/media"):
         assert data["caption"] == p.posts[len(sent)]["caption"]
         return {"id": "456"}
