@@ -1,0 +1,23 @@
+name: Verify refreshed Instagram token
+on: workflow_dispatch
+permissions:
+  contents: read
+concurrency:
+  group: herzensfaeden-instagram
+  cancel-in-progress: false
+jobs:
+  verify:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: test -s token.enc.json
+      - run: node token-manager.js load
+        env:
+          META_APP_SECRET: ${{ secrets.META_APP_SECRET }}
+      - run: |
+          IG_ACCESS_TOKEN="$(cat "$RUNNER_TEMP/instagram-token")" python3 publish.py
+        env:
+          GH_TOKEN: ${{ github.token }}
