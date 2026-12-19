@@ -1,0 +1,23 @@
+name: Check Meta token lifetime
+on: workflow_dispatch
+permissions: {}
+jobs:
+  check:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Inspect lifetime only
+        env:
+          TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          APP: ${{ secrets.META_APP_SECRET }}
+        run: |
+          node <<'JS'
+          (async()=>{
+            const id='2168721147082903';
+            const r=await fetch('https://graph.facebook.com/v25.0/debug_token?'+new URLSearchParams({input_token:process.env.TOKEN}),{headers:{Authorization:'Bearer '+id+'|'+process.env.APP},redirect:'error'});
+            const {data:d,error}=await r.json();
+            if(!d) throw new Error('Meta code '+Number(error?.code));
+            if(String(d.app_id)!==id || !d.is_valid)throw new Error('Wrong app or invalid token');
+            console.log('::notice::type='+d.type+' expires='+Number(d.expires_at)+' data_expiry='+Number(d.data_access_expires_at)+' publish='+d.scopes.includes('instagram_content_publish'));
+          })().catch(e=>{console.error('::error::'+e.message.slice(0,55));process.exitCode=1})
+          JS
